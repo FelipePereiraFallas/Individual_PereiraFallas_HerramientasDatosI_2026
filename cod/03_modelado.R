@@ -3,7 +3,7 @@ library(tidyverse)
 library(here)
 library(broom)
 
-ruta_datos <- here(res)
+ruta_datos <- here("res")
 
 dir.create(
   ruta_datos,
