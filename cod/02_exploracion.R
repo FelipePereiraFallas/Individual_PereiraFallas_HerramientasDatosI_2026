@@ -7,7 +7,7 @@ library(here)
 # se importan los datos limpios
 
 ventas <- readr::read_csv(
-  here("data", "procesados", "ventas_limpias.csv"),
+  here("res", "ventas_limpias.csv"),
   col_types = readr::cols(
     fecha = readr::col_date(),
     venta = readr::col_double(),
@@ -239,8 +239,8 @@ print(grafico_pagos)
 
 #exportamos los resultados
 
-ruta_datos <- here("data", "procesados")
-ruta_figuras <- here("info", "figuras")
+ruta_datos <- here("res")
+ruta_figuras <- here("res")
 
 dir.create(
   ruta_figuras,
