@@ -33,7 +33,7 @@ library(scales)
 
 leer <- function(nombre) {
   readr::read_csv(
-    file.path("data", "procesados", nombre),
+    file.path("res", nombre),
     show_col_types = FALSE
   )
 }
@@ -308,22 +308,96 @@ La Figura @fig-errores confirma que M3 presenta los menores errores en ambas mé
 
 En consecuencia, la selección de M3 no depende exclusivamente de una métrica. Aun así, su desempeño corresponde a un período específico de evaluación, por lo que conviene revisar periódicamente su precisión con nuevas observaciones.
 
-## 4. Interpretación estadística del modelo seleccionado
+## 4. Peso estimado de las variables del modelo M3
 
-El modelo M3 permite estudiar las asociaciones entre las variables explicativas y las ventas, manteniendo constantes las demás características incluidas en la regresión.
+Los coeficientes del modelo M3 cuantifican los cambios esperados en las ventas al modificar una variable y mantener constantes las demás. En las variables categóricas, cada coeficiente representa una diferencia respecto a una categoría de referencia. Estos valores no constituyen porcentajes de importancia, sino ajustes monetarios utilizados para calcular las predicciones.
 
-En relación con el lunes, el sábado presenta una diferencia estimada de `r fmt_crc(coeficiente("dia_semanaSabado"))`, mientras que el viernes registra una diferencia de `r fmt_crc(coeficiente("dia_semanaViernes"))`. Por su parte, el domingo presenta una diferencia de `r fmt_crc(coeficiente("dia_semanaDomingo"))`.
+```{r}
+#| label: tbl-coeficientes
+#| tbl-cap: "Coeficientes principales del modelo M3. Fuente: elaboración propia."
 
-Estas estimaciones refuerzan la importancia del patrón semanal identificado en el análisis descriptivo. La mayor actividad de los sábados permanece incluso después de considerar el mes, la tendencia y los períodos de pago. Esto sugiere que el día de la semana contiene información relevante para la predicción, aunque no constituye una explicación causal del comportamiento de los consumidores.
+terminos_clave <- c(
+  "dia_semanaMartes",
+  "dia_semanaViernes",
+  "dia_semanaSabado",
+  "dia_semanaDomingo",
+  "periodo_pagoQuincena",
+  "periodo_pagoFin de mes",
+  "mes9",
+  "mes12",
+  "tendencia"
+)
 
-Respecto a los pagos, el período de fin de mes presenta un coeficiente de `r fmt_crc(coeficiente("periodo_pagoFin de mes"))` frente a los días ordinarios, con un valor p de `r format.pval(pvalor("periodo_pagoFin de mes"), digits = 2)`. Esta asociación resulta estadísticamente significativa al nivel del 5 %.
+etiquetas_clave <- c(
+  "Martes / lunes",
+  "Viernes / lunes",
+  "Sábado / lunes",
+  "Domingo / lunes",
+  "Quincena / ordinario",
+  "Fin de mes / ordinario",
+  "Septiembre / enero",
+  "Diciembre / enero",
+  "Tendencia (por día)"
+)
 
-Por otro lado, el coeficiente de quincena es de `r fmt_crc(coeficiente("periodo_pagoQuincena"))`, con un valor p de `r format(round(pvalor("periodo_pagoQuincena"), 3), decimal.mark = ",")`. Aunque su signo es positivo, no alcanza el umbral convencional de significación estadística del 5 %.
+coef |>
+  filter(term %in% terminos_clave) |>
+  mutate(
+    Variable = etiquetas_clave[
+      match(term, terminos_clave)
+    ],
+    `Ajuste (CRC)` = paste0(
+      if_else(estimate >= 0, "+", "−"),
+      fmt_crc(abs(estimate))
+    ),
+    `Valor p` = format.pval(
+      p.value,
+      digits = 2,
+      eps = 0.001
+    )
+  ) |>
+  select(
+    Variable,
+    `Ajuste (CRC)`,
+    `Valor p`
+  ) |>
+  knitr::kable(
+    booktabs = TRUE,
+    align = c("l", "r", "r")
+  )
+```
 
-Los períodos anteriores a los pagos tampoco presentan asociaciones estadísticamente significativas al mismo nivel. Por tanto, los resultados no permiten sostener que las ventas disminuyan sistemáticamente antes de quincena o fin de mes.
+La Tabla @tbl-coeficientes presenta los ajustes más relevantes del modelo seleccionado. Las categorías de referencia son lunes para el día de la semana, días ordinarios para los períodos de pago y enero para los meses. La tabla completa de coeficientes se incluye en el Anexo F.
 
-En términos generales, la regresión identifica dos características especialmente relevantes: las diferencias entre días de la semana y la asociación positiva del período de fin de mes. Sin embargo, la significación estadística debe distinguirse de la utilidad predictiva: un coeficiente significativo no garantiza por sí solo que el modelo pronostique correctamente cada jornada.
+### Interpretación de las diferencias semanales
 
+El sábado presenta un coeficiente positivo de `r fmt_crc(coeficiente("dia_semanaSabado"))` respecto al lunes. Esto significa que, manteniendo constantes las demás variables, las ventas esperadas de un sábado son aproximadamente ₡179.110 superiores a las de un lunes comparable.
+
+El viernes también presenta un ajuste positivo de `r fmt_crc(coeficiente("dia_semanaViernes"))`, mientras que el domingo muestra un coeficiente negativo de `r fmt_crc(coeficiente("dia_semanaDomingo"))`.
+
+Estos resultados refuerzan los hallazgos descriptivos y muestran que las diferencias semanales permanecen después de considerar las demás variables del modelo. En particular, el sábado constituye una jornada relevante para la planificación comercial.
+
+### Interpretación de los períodos de pago
+
+El período de fin de mes presenta un coeficiente positivo de `r fmt_crc(coeficiente("periodo_pagoFin de mes"))` respecto a los días ordinarios, con un valor p de `r format.pval(pvalor("periodo_pagoFin de mes"), digits = 2, eps = 0.001)`.
+
+Esto indica que, controlando las demás variables, las ventas esperadas son aproximadamente ₡74.094 superiores durante ese período. La asociación resulta estadísticamente significativa al nivel del 5 %.
+
+Por otro lado, la quincena presenta un ajuste positivo de `r fmt_crc(coeficiente("periodo_pagoQuincena"))`, pero su valor p de `r format(round(pvalor("periodo_pagoQuincena"), 3), decimal.mark = ",")` no alcanza el umbral convencional de significación del 5 %.
+
+Los períodos anteriores a quincena y fin de mes tampoco presentan asociaciones estadísticamente significativas. Por tanto, no existe evidencia suficiente para afirmar que las ventas disminuyen sistemáticamente antes de las fechas de pago.
+
+### Interpretación de los efectos mensuales y la tendencia
+
+El modelo también incorpora diferencias entre meses. Septiembre presenta un coeficiente negativo de `r fmt_crc(abs(coeficiente("mes9")))` respecto a enero, mientras que diciembre presenta un ajuste positivo de `r fmt_crc(coeficiente("mes12"))`.
+
+Ambos resultados son estadísticamente significativos al nivel del 5 % y sugieren que las diferencias mensuales aportan información adicional a la predicción.
+
+La tendencia temporal presenta un coeficiente de `r fmt_crc(coeficiente("tendencia"))` por día. Este resultado representa una asociación negativa entre el paso del tiempo y las ventas, una vez consideradas las demás variables. No implica que las ventas necesariamente continuarán disminuyendo en el futuro.
+
+Finalmente, debe considerarse que los coeficientes no son directamente comparables como medidas de importancia relativa: las variables utilizan distintas referencias y escalas. La utilidad predictiva del conjunto de variables se evalúa mediante los errores obtenidos en el conjunto de prueba.
+
+En términos comerciales, estos ajustes permiten que M3 genere estimaciones diferentes según las características de cada fecha, en lugar de asignar el mismo valor esperado a todas las jornadas.
 ## 5. Predicción de ventas futuras
 
 Una vez seleccionado M3, se ajustó nuevamente utilizando las 699 observaciones válidas disponibles. Posteriormente, se proyectaron `r nrow(futuro)` días de apertura prevista, comprendidos entre `r format(min(futuro$fecha), "%d/%m/%Y")` y `r format(max(futuro$fecha), "%d/%m/%Y")`.
@@ -584,3 +658,52 @@ comparacion |>
 ```
 
 Los errores positivos indican subestimación de ventas y los negativos, sobreestimación. La concentración y asimetría de esta distribución permiten apreciar limitaciones que no se observan únicamente con MAE y RMSE.
+
+
+\clearpage
+
+## Anexo F. Coeficientes completos del modelo M3
+
+La siguiente tabla presenta todos los parámetros estimados del modelo seleccionado. Los coeficientes expresan ajustes en colones costarricenses, mientras que los valores p permiten evaluar la evidencia estadística individual de cada parámetro.
+
+```{r}
+#| label: tbl-coeficientes-completos
+#| tbl-cap: "Parámetros estimados del modelo M3. Fuente: elaboración propia."
+
+etiquetar_termino <- function(x) {
+  dplyr::case_when(
+    x == "(Intercept)" ~ "Intercepto",
+    startsWith(x, "dia_semana") ~
+      paste0("Día: ", sub("^dia_semana", "", x)),
+    startsWith(x, "periodo_pago") ~
+      paste0("Pago: ", sub("^periodo_pago", "", x)),
+    grepl("^mes[0-9]+$", x) ~
+      paste0("Mes: ", sub("^mes", "", x), " vs. enero"),
+    x == "tendencia" ~ "Tendencia (por día)",
+    TRUE ~ x
+  )
+}
+
+coef |>
+  mutate(
+    Variable = etiquetar_termino(term),
+    `Coeficiente (CRC)` = paste0(
+      if_else(estimate >= 0, "+", "−"),
+      fmt_crc(abs(estimate))
+    ),
+    `Valor p` = format.pval(
+      p.value,
+      digits = 2,
+      eps = 0.001
+    )
+  ) |>
+  select(
+    Variable,
+    `Coeficiente (CRC)`,
+    `Valor p`
+  ) |>
+  knitr::kable(
+    booktabs = TRUE,
+    align = c("l", "r", "r")
+  )
+```
