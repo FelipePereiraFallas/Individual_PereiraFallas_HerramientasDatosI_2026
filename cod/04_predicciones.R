@@ -7,8 +7,8 @@ library(here)
 
 # definimos rutas
 
-ruta_datos <- here("data", "procesados")
-ruta_figuras <- here("info", "figuras")
+ruta_datos <- here("res")
+ruta_figuras <- here("res")
 
 dir.create(
   ruta_datos,

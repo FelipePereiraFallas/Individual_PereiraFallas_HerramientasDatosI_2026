@@ -38,12 +38,13 @@ Individual_PereiraFallas_HerramientasDatosI_2026/
 │   └── 04_predicciones.R
 │
 ├── data/
-│   ├── Ventas_Guapiles.csv
-│   └── procesados/
+│   └── Venta_Guapiles.csv
+│
+├── res/
+│   ├── Archivos CSV generados
+│   └── Gráficos generados
 │
 ├── info/
-│   ├── auditoria/
-│   └── figuras/
 │
 ├── Individual_PereiraFallas_HerramientasDatosI_2026.qmd
 ├── Individual_PereiraFallas_HerramientasDatosI_2026.pdf
