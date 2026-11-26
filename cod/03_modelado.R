@@ -3,7 +3,7 @@ library(tidyverse)
 library(here)
 library(broom)
 
-ruta_datos <- here("data", "procesados")
+ruta_datos <- here(res)
 
 dir.create(
   ruta_datos,
@@ -212,7 +212,7 @@ readr::write_csv(
   file.path(ruta_datos, "coeficientes_modelo_3.csv")
 )
 
-ruta_figuras <- here("info", "figuras")
+ruta_figuras <- here("res")
 
 dir.create(
   ruta_figuras,
