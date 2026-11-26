@@ -8,9 +8,9 @@ library(here)
 #Definimos rutas
 ruta_entrada <- here("data", "Venta_Guapiles.csv")
 
-ruta_salida <- here("data", "procesados")
+ruta_salida <- here("res")
 
-ruta_auditoria <- here("info", "auditoria")
+ruta_auditoria <- here("res")
 
 dir.create(
   ruta_salida,
